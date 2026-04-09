@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>HIMC - Forgot Password</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root { --navy: #2d2550; --gold: #d4a650; --light: #f8f9fa; }
+        body { font-family: 'Outfit', sans-serif; height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--navy); }
+        .box { background: rgba(26,31,58,0.95); padding: 60px 50px; border-radius: 2px; width: 450px; border: 1px solid rgba(212,166,80,0.2); animation: fadeInUp 0.8s ease-out; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        h1 { font-family: 'Playfair Display', serif; color: var(--light); font-size: 36px; margin-bottom: 10px; }
+        p  { color: rgba(248,249,250,0.7); font-size: 14px; margin-bottom: 30px; line-height: 1.6; }
+        .input-wrapper { position: relative; margin-bottom: 20px; }
+        .input-icon { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); font-size: 18px; }
+        input { width: 100%; padding: 16px 20px 16px 50px; background: rgba(248,249,250,0.08); border: 1px solid rgba(248,249,250,0.15); border-radius: 2px; color: var(--light); font-size: 15px; font-family: 'Outfit', sans-serif; transition: all 0.3s; }
+        input::placeholder { color: rgba(248,249,250,0.4); }
+        input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,166,80,0.1); }
+        button { width: 100%; padding: 16px; background: var(--gold); border: none; border-radius: 2px; color: var(--navy); font-size: 16px; font-weight: 600; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; font-family: 'Outfit', sans-serif; transition: all 0.3s; }
+        button:hover { background: #e8c070; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(212,166,80,0.3); }
+        button:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+        .back { display: block; text-align: center; margin-top: 20px; color: var(--gold); text-decoration: none; font-size: 13px; }
+        .back:hover { text-decoration: underline; }
+        #message { text-align: center; margin-top: 15px; font-size: 14px; display: none; padding: 12px; border-radius: 2px; }
+        .success { color: #28a745; background: rgba(40,167,69,0.1); border: 1px solid rgba(40,167,69,0.3); }
+        .error   { color: #dc3545; background: rgba(220,53,69,0.1);  border: 1px solid rgba(220,53,69,0.3); }
+        .reset-link-box { margin-top: 20px; padding: 15px; background: rgba(212,166,80,0.1); border: 1px solid rgba(212,166,80,0.3); border-radius: 2px; display: none; }
+        .reset-link-box p { color: var(--gold); font-size: 13px; margin-bottom: 10px; }
+        .reset-link-box a { color: var(--light); font-size: 13px; word-break: break-all; text-decoration: underline; }
+    </style>
+</head>
+<body>
+<div class="box">
+    <h1>Forgot Password</h1>
+    <p>Enter your registered email address and a reset link will be generated for you.</p>
+
+    <div class="input-wrapper">
+        <span class="input-icon">📧</span>
+        <input type="email" id="email" placeholder="Email Address">
+    </div>
+
+    <button id="submitBtn" onclick="sendReset()">Generate Reset Link</button>
+    <div id="message"></div>
+
+    <div class="reset-link-box" id="linkBox">
+        <p>🔗 Your password reset link (expires in 1 hour):</p>
+        <a id="resetLink" href="#" target="_blank"></a>
+    </div>
+
+    <a href="applications.html" class="back">← Back to Login</a>
+</div>
+
+<script>
+    const API = 'https://tabularly-tactless-deloras.ngrok-free.dev';
+
+    async function sendReset() {
+        const email  = document.getElementById('email').value.trim();
+        const btn    = document.getElementById('submitBtn');
+
+        if (!email) { showMsg('Please enter your email.', 'error'); return; }
+
+        btn.textContent = 'Generating...';
+        btn.disabled    = true;
+
+        try {
+            const res  = await fetch(`${API}/forgot_password.php`, {
+                method:  'POST',
+                headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+                body:    JSON.stringify({ email }),
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                showMsg('Reset link generated!', 'success');
+                const linkBox  = document.getElementById('linkBox');
+                const linkEl   = document.getElementById('resetLink');
+                linkEl.href    = data.reset_link;
+                linkEl.textContent = data.reset_link;
+                linkBox.style.display = 'block';
+            } else {
+                showMsg(data.message, 'error');
+            }
+        } catch {
+            showMsg('Network error. Please try again.', 'error');
+        } finally {
+            btn.textContent = 'Generate Reset Link';
+            btn.disabled    = false;
+        }
+    }
+
+    function showMsg(msg, type) {
+        const el = document.getElementById('message');
+        el.textContent    = msg;
+        el.className      = type;
+        el.style.display  = 'block';
+    }
+</script>
+</body>
+</html>
